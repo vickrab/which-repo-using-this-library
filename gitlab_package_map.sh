@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: GITLAB_URL=https://gitlab.example.com bash gitlab_package_map.sh > report.csv
+# Usage: GITLAB_URL=https://gitlab.example.com bash gitlab_package_map.sh [PACKAGE_ID] > report.csv
 # Requires Bash, curl and jq. For unattended runs, set GITLAB_TOKEN (read_api).
 # Progress goes to stderr. Set FAIL_FAST=1 to stop on the first scan error.
 set -euo pipefail
@@ -10,7 +10,18 @@ if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
 fi
 
 : "${GITLAB_URL:?Set GITLAB_URL to the base URL of your GitLab instance}"
-package_id=${PACKAGE_ID:-NISPAWSNETCORE}
+if (( $# > 1 )); then
+    printf 'Usage: bash %s [PACKAGE_ID]\n' "${0##*/}" >&2
+    exit 2
+fi
+package_id=${1-${PACKAGE_ID:-}}
+if (( $# == 0 )) && [[ -z $package_id && -t 0 ]]; then
+    IFS= read -rp 'NuGet package ID: ' package_id || exit 2
+fi
+if [[ -z $package_id || $package_id == *[[:space:][:cntrl:]]* ]]; then
+    printf 'Provide one NuGet package ID without spaces, as an argument or via PACKAGE_ID.\n' >&2
+    exit 2
+fi
 base=${GITLAB_URL%/}
 api="${base%/api/v4}/api/v4"
 fail_fast=${FAIL_FAST:-0}
@@ -23,7 +34,8 @@ progress() {
     printf '[+%ss] %s\n' "$SECONDS" "$*" >&2
 }
 
-printf '%s\n' 'repo_link,project_fullpath,branch,NISPAWSNETCORE (true/false),version (NISPAWSNETCORE)'
+jq -nr --arg pkg "$package_id" \
+    '["repo_link","project_fullpath","branch",($pkg + " (true/false)"),("version (" + $pkg + ")")] | @csv'
 if [[ -z ${GITLAB_TOKEN:-} ]]; then
     IFS= read -rsp 'GitLab read_api token: ' GITLAB_TOKEN </dev/tty
     printf '\n' >&2

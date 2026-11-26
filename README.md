@@ -1,6 +1,6 @@
 # GitLab Package Map
 
-Skrip Bash untuk memetakan pemakaian paket NuGet `NISPAWSNETCORE` pada protected branch di GitLab Self-Managed. Hasilnya berupa CSV dengan satu baris per branch yang memiliki `packages.lock.json`.
+Skrip Bash untuk memetakan pemakaian paket NuGet yang kamu pilih pada protected branch di GitLab Self-Managed. Hasilnya berupa CSV dengan satu baris per branch yang memiliki `packages.lock.json`.
 
 ## Menjalankan
 
@@ -11,7 +11,17 @@ export GITLAB_URL="https://gitlab.example.com"
 FAIL_FAST=1 bash gitlab_package_map.sh > protected-lockfiles.csv
 ```
 
-Masukkan token saat diminta. Untuk CI, simpan token di variabel rahasia `GITLAB_TOKEN`. Progres dan pesan error tampil di stderr. Untuk memantau baris CSV yang sudah selesai, jalankan di terminal kedua:
+Saat muncul `NuGet package ID:`, masukkan satu nama paket, misalnya `Serilog`. Masukkan token saat diminta.
+
+Kamu juga bisa memberikan nama paket langsung sebagai argumen:
+
+```bash
+FAIL_FAST=1 bash gitlab_package_map.sh Newtonsoft.Json > newtonsoft.csv
+```
+
+Untuk CI, set `PACKAGE_ID` dan simpan token di variabel rahasia `GITLAB_TOKEN`. Jika argumen dan `PACKAGE_ID` sama-sama diisi, nama paket dari argumen lebih diutamakan daripada `PACKAGE_ID`. Setiap run mencari satu paket.
+
+Progres dan pesan error tampil di stderr. Untuk memantau baris CSV yang sudah selesai, jalankan di terminal kedua:
 
 ```bash
 tail -f protected-lockfiles.csv
@@ -19,10 +29,10 @@ tail -f protected-lockfiles.csv
 
 ## Membaca hasil
 
-Contoh dengan data fiktif:
+Dua kolom terakhir mengikuti nama paket yang dipilih. Contoh untuk `Serilog` dengan data fiktif:
 
 ```csv
-repo_link,project_fullpath,branch,NISPAWSNETCORE (true/false),version (NISPAWSNETCORE)
+"repo_link","project_fullpath","branch","Serilog (true/false)","version (Serilog)"
 "https://gitlab.example.com/tim/api","tim/api","main",true,"2.1.0|2.2.0"
 "https://gitlab.example.com/tim/web","tim/web","release",false,""
 ```
